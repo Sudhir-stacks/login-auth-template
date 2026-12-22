@@ -41,6 +41,8 @@
     resetEmail: '',
     resendCooldown: 0,
     resendTimerId: null,
+    authCooldownUntil: {},
+    authCooldownTimerId: null,
   };
 
   /* ------------------------------------------------------------------------
@@ -186,19 +188,87 @@
   function setButtonLoading(button, isLoading, loadingText, defaultText) {
     const label = button.querySelector('.btn-label');
     button.classList.toggle('is-loading', isLoading);
-    button.disabled = isLoading;
+    const cooldownUntil = state.authCooldownUntil[button.id] || 0;
+    button.disabled = isLoading || cooldownUntil > Date.now();
     if (label && loadingText && defaultText) {
       label.textContent = isLoading ? loadingText : defaultText;
     }
   }
 
+  function getAuthRetrySeconds(error) {
+    if (!error) return 0;
+    const msg = String(error.message || '').toLowerCase();
+    const retryValue =
+      error.retry_after ??
+      error.retryAfter ??
+      (error.headers && (error.headers.get ? error.headers.get('retry-after') : error.headers['retry-after']));
+
+    if (retryValue) {
+      const parsed = Number(retryValue);
+      if (Number.isFinite(parsed) && parsed > 0) return Math.ceil(parsed);
+    }
+
+    const secondsMatch = msg.match(/(?:after\s+|in\s+)(\d+)\s*(?:second|s\b)/);
+    if (secondsMatch) return Math.min(Number(secondsMatch[1]), 3600);
+
+    const status = Number(error.status || error.statusCode || 0);
+    if (status === 429 || msg.includes('rate limit') || msg.includes('too many') ||
+        msg.includes('security purposes')) return 60;
+
+    return 0;
+  }
+
+  function startAuthCooldown(button, defaultText, seconds) {
+    if (!button || !seconds) return;
+    state.authCooldownUntil[button.id] = Date.now() + Math.max(1, Math.ceil(seconds)) * 1000;
+
+    if (state.authCooldownTimerId) clearInterval(state.authCooldownTimerId);
+
+    const update = () => {
+      let active = false;
+      Object.keys(state.authCooldownUntil).forEach((buttonId) => {
+        const buttonEl = document.getElementById(buttonId);
+        const remaining = Math.ceil((state.authCooldownUntil[buttonId] - Date.now()) / 1000);
+        if (remaining <= 0) {
+          delete state.authCooldownUntil[buttonId];
+          if (buttonEl) {
+            buttonEl.disabled = false;
+            const label = buttonEl.querySelector('.btn-label');
+            if (label) label.textContent =
+              buttonId === 'btn-signup-submit' ? 'Create Account' : (defaultText || 'Sign In');
+          }
+          return;
+        }
+        active = true;
+        if (buttonEl) {
+          buttonEl.disabled = true;
+          const label = buttonEl.querySelector('.btn-label');
+          if (label) label.textContent = `Try again in ${remaining}s`;
+        }
+      });
+      if (!active) {
+        clearInterval(state.authCooldownTimerId);
+        state.authCooldownTimerId = null;
+      }
+    };
+
+    update();
+    state.authCooldownTimerId = window.setInterval(update, 1000);
+  }
+
   function friendlyAuthError(error) {
     if (!error) return 'Something went wrong. Please try again.';
     const msg = (error.message || '').toLowerCase();
+    const retrySeconds = getAuthRetrySeconds(error);
     if (msg.includes('invalid login credentials')) return 'Incorrect email or password. Please try again.';
     if (msg.includes('email not confirmed')) return 'Please verify your email address from your inbox first.';
     if (msg.includes('user already registered')) return 'An account with this email already exists. Try signing in.';
-    if (msg.includes('rate limit') || msg.includes('too many')) return 'Too many attempts. Please wait a moment and try again.';
+    if (Number(error.status || error.statusCode || 0) === 429 ||
+        msg.includes('rate limit') || msg.includes('too many') || msg.includes('security purposes')) {
+      return retrySeconds
+        ? `Too many attempts. Please wait ${retrySeconds} seconds before trying again.`
+        : 'Too many attempts. Please wait a moment and try again.';
+    }
     if (msg.includes('password should be at least')) return 'Password must be at least 6 characters long.';
     if (msg.includes('provider is not enabled') || msg.includes('unsupported provider')) {
       return 'This sign-in provider is not enabled yet. Turn it on in Supabase Dashboard → Authentication → Providers.';
@@ -458,6 +528,11 @@
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       setFeedback(loginFeedback, '');
+      if ((state.authCooldownUntil[loginSubmitBtn.id] || 0) > Date.now()) {
+        const seconds = Math.ceil((state.authCooldownUntil[loginSubmitBtn.id] - Date.now()) / 1000);
+        setFeedback(loginFeedback, `Please wait ${seconds} seconds before trying again.`, 'error');
+        return;
+      }
 
       const email = loginEmail.value.trim();
       const password = loginPassword.value;
@@ -487,6 +562,8 @@
         const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
         if (error) {
           setFeedback(loginFeedback, friendlyAuthError(error), 'error');
+          const retrySeconds = getAuthRetrySeconds(error);
+          if (retrySeconds) startAuthCooldown(loginSubmitBtn, 'Sign In', retrySeconds);
           return;
         }
         if (data.user) {
@@ -496,6 +573,8 @@
         }
       } catch (err) {
         setFeedback(loginFeedback, friendlyAuthError(err), 'error');
+        const retrySeconds = getAuthRetrySeconds(err);
+        if (retrySeconds) startAuthCooldown(loginSubmitBtn, 'Sign In', retrySeconds);
       } finally {
         setButtonLoading(loginSubmitBtn, false, 'Signing in...', 'Sign In');
       }
@@ -521,6 +600,11 @@
     signupForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       setFeedback(signupFeedback, '');
+      if ((state.authCooldownUntil[signupSubmitBtn.id] || 0) > Date.now()) {
+        const seconds = Math.ceil((state.authCooldownUntil[signupSubmitBtn.id] - Date.now()) / 1000);
+        setFeedback(signupFeedback, `Please wait ${seconds} seconds before trying again.`, 'error');
+        return;
+      }
 
       const fullName = signupName.value.trim();
       const email = signupEmail.value.trim();
@@ -555,6 +639,8 @@
         });
         if (error) {
           setFeedback(signupFeedback, friendlyAuthError(error), 'error');
+          const retrySeconds = getAuthRetrySeconds(error);
+          if (retrySeconds) startAuthCooldown(signupSubmitBtn, 'Create Account', retrySeconds);
           return;
         }
 
@@ -574,6 +660,8 @@
         }
       } catch (err) {
         setFeedback(signupFeedback, friendlyAuthError(err), 'error');
+        const retrySeconds = getAuthRetrySeconds(err);
+        if (retrySeconds) startAuthCooldown(signupSubmitBtn, 'Create Account', retrySeconds);
       } finally {
         setButtonLoading(signupSubmitBtn, false, 'Creating account...', 'Create Account');
       }
@@ -594,6 +682,8 @@
         if (error) {
           setFeedback(forgotFeedback, friendlyAuthError(error), 'error');
           showToast('Reset Failed', friendlyAuthError(error), 'error');
+          const retrySeconds = getAuthRetrySeconds(error);
+          if (retrySeconds) startAuthCooldown(sendResetBtn, 'Send Reset Link', retrySeconds);
           return false;
         }
         state.resetEmail = email;
@@ -604,6 +694,8 @@
         return true;
       } catch (err) {
         setFeedback(forgotFeedback, friendlyAuthError(err), 'error');
+        const retrySeconds = getAuthRetrySeconds(err);
+        if (retrySeconds) startAuthCooldown(button, 'Send Reset Link', retrySeconds);
         return false;
       } finally {
         setButtonLoading(button, false, 'Sending link...', 'Send Reset Link');
@@ -613,6 +705,11 @@
     forgotStep1Form.addEventListener('submit', async (e) => {
       e.preventDefault();
       setFeedback(forgotFeedback, '');
+      if ((state.authCooldownUntil[sendResetBtn.id] || 0) > Date.now()) {
+        const seconds = Math.ceil((state.authCooldownUntil[sendResetBtn.id] - Date.now()) / 1000);
+        setFeedback(forgotFeedback, `Please wait ${seconds} seconds before trying again.`, 'error');
+        return;
+      }
 
       const email = forgotEmail.value.trim();
       if (!email || !EMAIL_REGEX.test(email)) {
