@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0A110F" />
+  <meta name="description" content="Modern glassmorphic authentication template powered by Supabase Auth." />
+  <title>Sign In — MyApp</title>
+
+  <!-- Fonts: Cormorant Garamond (headings) & Plus Jakarta Sans (UI / body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- =========================================================
+       Hidden SVG Filter Definitions (Applied ONLY to Glass BG)
+       Text, labels, icons & inputs NEVER receive displacement!
+       ========================================================= -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- Subtle 2.5% film grain texture to prevent gradient banding -->
+      <filter id="grain-filter" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.72"
+          numOctaves="3"
+          stitchTiles="stitch"
+        />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+
+      <!-- Water displacement filter strictly for input background layer -->
+      <filter id="water-ripple" x="-10%" y="-22%" width="120%" height="144%" color-interpolation-filters="sRGB">
+        <feTurbulence
+          id="ripple-turbulence"
+          type="fractalNoise"
+          baseFrequency="0.018 0.05"
+          numOctaves="2"
+          seed="7"
+          result="noise"
+        />
+        <feDisplacementMap
+          id="ripple-displacement"
+          in="SourceGraphic"
+          in2="noise"
+          scale="0"
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+      </filter>
+
+      <!-- Gentler water displacement strictly for card background layer -->
+      <filter id="water-ripple-card" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+        <feTurbulence
+          id="card-ripple-turbulence"
+          type="fractalNoise"
+          baseFrequency="0.012 0.018"
+          numOctaves="2"
+          seed="19"
+          result="noise"
+        />
+        <feDisplacementMap
+          id="card-ripple-displacement"
+          in="SourceGraphic"
+          in2="noise"
+          scale="0"
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+      </filter>
+
+      <!-- Glass botanical gradients -->
+      <linearGradient id="leaf-glass-a" x1="10%" y1="0%" x2="90%" y2="100%">
+        <stop offset="0%" stop-color="rgba(74, 222, 128, 0.20)" />
+        <stop offset="40%" stop-color="rgba(22, 48, 39, 0.56)" />
+        <stop offset="100%" stop-color="rgba(8, 17, 14, 0.85)" />
+      </linearGradient>
+
+      <linearGradient id="leaf-glass-b" x1="0%" y1="15%" x2="100%" y2="95%">
+        <stop offset="0%" stop-color="rgba(243, 213, 165, 0.16)" />
+        <stop offset="45%" stop-color="rgba(26, 46, 38, 0.52)" />
+        <stop offset="100%" stop-color="rgba(9, 18, 15, 0.82)" />
+      </linearGradient>
+
+      <linearGradient id="leaf-glass-c" x1="20%" y1="0%" x2="80%" y2="100%">
+        <stop offset="0%" stop-color="rgba(110, 231, 183, 0.14)" />
+        <stop offset="55%" stop-color="rgba(17, 36, 30, 0.45)" />
+        <stop offset="100%" stop-color="rgba(7, 14, 12, 0.78)" />
+      </linearGradient>
+
+      <linearGradient id="leaf-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="rgba(244, 247, 245, 0.32)" />
+        <stop offset="50%" stop-color="rgba(74, 222, 128, 0.18)" />
+        <stop offset="100%" stop-color="rgba(243, 213, 165, 0.08)" />
+      </linearGradient>
+
+      <linearGradient id="leaf-rim-warm" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="rgba(243, 213, 165, 0.30)" />
+        <stop offset="55%" stop-color="rgba(74, 222, 128, 0.12)" />
+        <stop offset="100%" stop-color="rgba(244, 247, 245, 0.06)" />
+      </linearGradient>
+
+      <linearGradient id="stem-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="rgba(74, 222, 128, 0.32)" />
+        <stop offset="100%" stop-color="rgba(243, 213, 165, 0.06)" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- =========================================================
+       Ambient Background Scene (Orbs, Glass Botanicals, Grain)
+       ========================================================= -->
+  <div class="ambient-scene" aria-hidden="true">
+    <div class="orb orb-sage-primary"></div>
+    <div class="orb orb-amber-primary"></div>
+    <div class="orb orb-sage-secondary"></div>
+    <div class="orb orb-amber-secondary"></div>
+    <div class="vignette"></div>
+
+    <!-- Translucent dark glass botanical leaves layered softly on the right -->
+    <div class="botanical-stage">
+      <svg class="botanical-layer leaf-back" viewBox="0 0 560 760" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M490 730C450 610 412 520 355 430C318 370 268 308 210 230C170 175 140 112 126 52C195 92 252 142 308 210C372 288 424 378 468 492C494 558 515 636 526 730H490Z"
+          fill="url(#leaf-glass-c)"
+          stroke="url(#leaf-rim)"
+          stroke-width="1.2"
+        />
+        <path
+          d="M126 52C206 168 294 316 376 468C430 566 472 648 504 726"
+          stroke="rgba(74, 222, 128, 0.24)"
+          stroke-width="1.2"
+          stroke-linecap="round"
+        />
+        <path d="M214 184C244 176 266 174 290 176" stroke="rgba(244,247,245,0.12)" stroke-width="1" stroke-linecap="round" />
+        <path d="M258 256C296 244 328 242 356 246" stroke="rgba(244,247,245,0.12)" stroke-width="1" stroke-linecap="round" />
+        <path d="M308 338C354 324 388 322 418 328" stroke="rgba(244,247,245,0.10)" stroke-width="1" stroke-linecap="round" />
+        <path d="M358 430C408 416 442 414 472 422" stroke="rgba(244,247,245,0.10)" stroke-width="1" stroke-linecap="round" />
+      </svg>
+
+      <svg class="botanical-layer leaf-mid" viewBox="0 0 600 780" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M498 765C466 640 434 520 388 402C342 284 296 184 226 84"
+          stroke="url(#stem-grad)"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+        <path
+          d="M276 164C204 134 142 126 88 148C106 206 146 254 218 268C252 274 282 266 306 252C298 218 288 188 276 164Z"
+          fill="url(#leaf-glass-b)"
+          stroke="url(#leaf-rim-warm)"
+          stroke-width="1.2"
+        />
+        <path d="M298 242C222 204 156 172 94 150" stroke="rgba(243,213,165,0.28)" stroke-width="1.1" stroke-linecap="round" />
+        <path
+          d="M226 84C214 28 240 2 280 0C318 44 334 102 316 158C304 194 282 214 268 220C256 168 242 124 226 84Z"
+          fill="url(#leaf-glass-a)"
+          stroke="url(#leaf-rim)"
+          stroke-width="1.2"
+        />
+        <path d="M268 206C262 126 266 58 278 6" stroke="rgba(74,222,128,0.28)" stroke-width="1.1" stroke-linecap="round" />
+        <path
+          d="M366 350C422 282 496 244 568 248C564 328 526 402 456 446C422 466 394 470 374 468C374 424 370 384 366 350Z"
+          fill="url(#leaf-glass-a)"
+          stroke="url(#leaf-rim)"
+          stroke-width="1.25"
+        />
+        <path d="M376 456C432 390 494 316 562 252" stroke="rgba(74,222,128,0.30)" stroke-width="1.2" stroke-linecap="round" />
+        <path
+          d="M398 430C318 394 226 396 154 434C186 508 256 562 346 564C386 564 416 552 436 538C422 498 410 460 398 430Z"
+          fill="url(#leaf-glass-b)"
+          stroke="url(#leaf-rim-warm)"
+          stroke-width="1.25"
+        />
+        <path d="M428 526C334 494 246 462 162 436" stroke="rgba(243,213,165,0.26)" stroke-width="1.15" stroke-linecap="round" />
+        <path
+          d="M454 576C498 528 552 508 598 518C592 586 558 648 498 682C478 692 464 694 456 692C456 648 456 608 454 576Z"
+          fill="url(#leaf-glass-c)"
+          stroke="url(#leaf-rim)"
+          stroke-width="1.15"
+        />
+      </svg>
+
+      <svg class="botanical-layer leaf-front" viewBox="0 0 420 520" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M362 500C328 408 272 326 196 254C144 206 96 172 44 150"
+          stroke="rgba(243, 213, 165, 0.22)"
+          stroke-width="1.2"
+          stroke-linecap="round"
+        />
+        <path
+          d="M178 238C164 166 178 106 218 68C258 110 272 170 250 232C238 264 218 278 202 282C190 264 182 250 178 238Z"
+          fill="url(#leaf-glass-a)"
+          stroke="url(#leaf-rim)"
+          stroke-width="1.1"
+        />
+        <circle class="dew-speck speck-1" cx="122" cy="118" r="2.2" fill="#4ADE80" />
+        <circle class="dew-speck speck-2" cx="284" cy="196" r="1.8" fill="#F3D5A5" />
+        <circle class="dew-speck speck-3" cx="92" cy="306" r="2.2" fill="#4ADE80" />
+        <circle class="dew-speck speck-4" cx="316" cy="368" r="1.6" fill="#F3D5A5" />
+      </svg>
+    </div>
+
+    <!-- Subtle 2.5% SVG Film Grain Overlay -->
+    <svg class="grain-overlay" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+      <rect width="100%" height="100%" filter="url(#grain-filter)" />
+    </svg>
+  </div>
+
+  <!-- =========================================================
+       Top Navigation Bar (Single-line Brand Placeholder)
+       ========================================================= -->
+  <header class="navbar">
+    <!-- Edit this single line to rename your app across the header -->
+    <a href="#home" class="brand" id="brand-link" aria-label="MyApp Home">
+      <svg class="brand-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path
+          d="M14 3L23.5 8.5V19.5L14 25L4.5 19.5V8.5L14 3Z"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M14 9L18.5 11.6V16.4L14 19L9.5 16.4V11.6L14 9Z"
+          fill="#4ADE80"
+          fill-opacity="0.88"
+        />
+      </svg>
+      <span class="brand-name" id="brand-name">MyApp</span>
+    </a>
+
+    <button
+      type="button"
+      class="nav-toggle"
+      id="nav-toggle"
+      aria-label="Toggle navigation menu"
+      aria-expanded="false"
+      aria-controls="nav-menu"
+    >
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <nav class="nav-menu" id="nav-menu" aria-label="Primary navigation">
+      <a href="#home" class="nav-link" data-nav-info="Home">Home</a>
+      <a href="#about" class="nav-link" data-nav-info="About">About</a>
+      <a href="#support" class="nav-link" data-nav-info="Support">Support</a>
+      <button type="button" class="nav-link nav-signup" id="nav-signup-btn">Sign Up</button>
+    </nav>
+  </header>
+
+  <!-- =========================================================
+       Single-Screen Centered Stage (No Scroll on Desktop)
+       ========================================================= -->
+  <main class="stage" id="home">
+    <div class="card-stage">
+      <!-- Layered offset border cards for architectural glass depth -->
+      <div class="card-backing" aria-hidden="true"></div>
+      <div class="card-backing-secondary" aria-hidden="true"></div>
+
+      <!-- Main Card Shell -->
+      <section class="glass-card" id="main-glass-card" data-water-surface="card" aria-label="Authentication">
+        <!-- Separate background layer receives blur, border & liquid filter (keeps text 100% HD-sharp!) -->
+        <div class="glass-card-bg" aria-hidden="true">
+          <div class="ripple-layer"></div>
+        </div>
+        <div class="card-sheen" aria-hidden="true"></div>
+
+        <!-- Crisp Text & Forms Layer (Never filtered) -->
+        <div class="card-content">
+
+          <!-- =================================================
+               VIEW 1: Sign In
+               ================================================= -->
+          <div class="card-view is-active" id="view-login" data-view="login" aria-hidden="false">
+            <header class="view-header">
+              <h1 class="view-title">Welcome Back</h1>
+              <p class="view-subtitle">Sign in to your account to continue</p>
+            </header>
+
+            <form id="login-form" class="auth-form" novalidate>
+              <!-- Email Address -->
+              <div class="field-group">
+                <label class="field-label" for="login-email">Email Address</label>
+                <div class="input-box" data-water-surface="input">
+                  <div class="input-bg" aria-hidden="true">
+                    <div class="ripple-layer"></div>
+                  </div>
+                  <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <rect x="2.5" y="4.25" width="15" height="11.5" rx="2.2" stroke="currentColor" stroke-width="1.5" />
+                    <path d="M3.2 5.4L9.2 10.1C9.68 10.48 10.32 10.48 10.8 10.1L16.8 5.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <input
+                    type="email"
+                    id="login-email"
+                    name="email"
+                    placeholder="you@example.com"
+                    autocomplete="email"
+                    aria-describedby="login-email-error"
+                    required
+                  />
+                </div>
+                <p class="field-error" id="login-email-error" role="alert" aria-live="polite"></p>
+              </div>
+
+              <!-- Password -->
+              <div class="field-group">
+                <label class="field-label" for="login-password">Password</label>
+                <div class="input-box" data-water-surface="input">
+                  <div class="input-bg" aria-hidden="true">
+                    <div class="ripple-layer"></div>
+                  </div>
+                  <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <rect x="3.75" y="9" width="12.5" height="8" rx="2" stroke="currentColor" stroke-width="1.5" />
+                    <path d="M6.5 9V6.5C6.5 4.567 8.067 3 10 3C11.933 3 13.5 4.567 13.5 6.5V9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                    <circle cx="10" cy="13" r="1.1" fill="currentColor" />
+                  </svg>
+                  <input
+                    type="password"
+                    id="login-password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    aria-describedby="login-password-error"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="toggle-password"
+                    data-target="login-password"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                  >
+                    <svg class="eye-open" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M2.2 10C3.8 6.4 6.6 4.5 10 4.5C13.4 4.5 16.2 6.4 17.8 10C16.2 13.6 13.4 15.5 10 15.5C6.6 15.5 3.8 13.6 2.2 10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                      <circle cx="10" cy="10" r="2.4" stroke="currentColor" stroke-width="1.5" />
+                    </svg>
+                    <svg class="eye-closed" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M3 3L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                      <path d="M8.1 4.76C8.72 4.59 9.35 4.5 10 4.5C13.4 4.5 16.2 6.4 17.8 10C17.16 11.43 16.28 12.64 15.2 13.56M5.26 6.08C4.02 7.05 2.98 8.38 2.2 10C3.8 13.6 6.6 15.5 10 15.5C11.12 15.5 12.18 15.29 13.15 14.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="field-error" id="login-password-error" role="alert" aria-live="polite"></p>
+              </div>
+
+              <!-- Utility Row -->
+              <div class="form-utility">
+                <label class="checkbox-label" for="login-remember">
+                  <input type="checkbox" id="login-remember" />
+                  <span class="custom-check" aria-hidden="true">
+                    <svg viewBox="0 0 12 12" fill="none">
+                      <path d="M2.5 6.2L4.9 8.6L9.5 3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <span>Remember me</span>
+                </label>
+
+                <button type="button" class="link-amber" id="btn-forgot">Forgot Password?</button>
+              </div>
+
+              <!-- Inline Feedback -->
+              <div class="inline-feedback" id="login-feedback" role="status" aria-live="polite" hidden></div>
+
+              <!-- Submit -->
+              <button type="submit" class="btn-primary" id="btn-login-submit">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-label">Sign In</span>
+              </button>
+            </form>
+
+            <!-- Social Divider -->
+            <div class="divider" aria-hidden="true">
+              <span>or continue with</span>
+            </div>
+
+            <!-- Minimalist Social Buttons: Google & Apple -->
+            <div class="social-row" role="group" aria-label="Alternative sign-in methods">
+              <button type="button" class="social-btn" data-provider="google" aria-label="Continue with Google" title="Choose a Google account">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M21.8 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.09v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.46Z" fill="currentColor" fill-opacity="0.92" />
+                  <path d="M12 22c2.76 0 5.07-.91 6.76-2.47l-3.3-2.56c-.91.61-2.08.97-3.46.97-2.66 0-4.92-1.8-5.73-4.22H2.86v2.64A10 10 0 0 0 12 22Z" fill="currentColor" fill-opacity="0.72" />
+                  <path d="M6.27 13.72A6 6 0 0 1 5.95 12c0-.6.11-1.18.32-1.72V7.64H2.86A10 10 0 0 0 2 12c0 1.61.38 3.14 1.06 4.36l3.21-2.64Z" fill="currentColor" fill-opacity="0.58" />
+                  <path d="M12 6.06c1.5 0 2.85.52 3.91 1.53l2.93-2.93C17.07 3.01 14.76 2 12 2A10 10 0 0 0 2.86 7.64l3.41 2.64C7.08 7.86 9.34 6.06 12 6.06Z" fill="currentColor" fill-opacity="0.82" />
+                </svg>
+              </button>
+
+              <button type="button" class="social-btn" data-provider="apple" aria-label="Continue with Apple" title="Choose an Apple ID">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M16.95 12.66c-.02-2.22 1.82-3.29 1.9-3.34-1.04-1.52-2.65-1.72-3.22-1.74-1.36-.14-2.68.81-3.37.81-.7 0-1.77-.79-2.92-.77-1.5.02-2.88.87-3.65 2.21-1.57 2.72-.4 6.73 1.12 8.93.75 1.08 1.64 2.29 2.81 2.25 1.13-.05 1.56-.73 2.92-.73 1.36 0 1.75.73 2.93.7 1.22-.02 1.99-1.1 2.73-2.18.87-1.26 1.22-2.49 1.24-2.55-.03-.01-2.47-.95-2.49-3.49ZM14.73 6.13c.62-.76 1.04-1.8.92-2.86-.89.04-2 .6-2.64 1.35-.57.66-1.08 1.74-.94 2.77 1 .08 2.03-.51 2.66-1.26Z" />
+                </svg>
+              </button>
+            </div>
+
+            <footer class="view-footer">
+              <span>Don&rsquo;t have an account?</span>
+              <button type="button" class="link-amber" id="btn-to-signup">Create an account</button>
+            </footer>
+          </div>
+
+          <!-- =================================================
+               VIEW 2: Sign Up / Create Account
+               ================================================= -->
+          <div class="card-view" id="view-signup" data-view="signup" aria-hidden="true">
+            <header class="view-header">
+              <h2 class="view-title">Create Account</h2>
+              <p class="view-subtitle">Register to get started with your account</p>
+            </header>
+
+            <form id="signup-form" class="auth-form" novalidate>
+              <div class="field-group">
+                <label class="field-label" for="signup-name">Full Name</label>
+                <div class="input-box" data-water-surface="input">
+                  <div class="input-bg" aria-hidden="true"><div class="ripple-layer"></div></div>
+                  <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <circle cx="10" cy="7" r="3.1" stroke="currentColor" stroke-width="1.5" />
+                    <path d="M4.2 16.5C4.8 13.4 7.1 11.8 10 11.8C12.9 11.8 15.2 13.4 15.8 16.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  </svg>
+                  <input
+                    type="text"
+                    id="signup-name"
+                    name="fullName"
+                    placeholder="Alex Morgan"
+                    autocomplete="name"
+                    aria-describedby="signup-name-error"
+                    required
+                  />
+                </div>
+                <p class="field-error" id="signup-name-error" role="alert" aria-live="polite"></p>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="signup-email">Email Address</label>
+                <div class="input-box" data-water-surface="input">
+                  <div class="input-bg" aria-hidden="true"><div class="ripple-layer"></div></div>
+                  <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <rect x="2.5" y="4.25" width="15" height="11.5" rx="2.2" stroke="currentColor" stroke-width="1.5" />
+                    <path d="M3.2 5.4L9.2 10.1C9.68 10.48 10.32 10.48 10.8 10.1L16.8 5.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <input
+                    type="email"
+                    id="signup-email"
+                    name="signupEmail"
+                    placeholder="you@example.com"
+                    autocomplete="email"
+                    aria-describedby="signup-email-error"
+                    required
+                  />
+                </div>
+                <p class="field-error" id="signup-email-error" role="alert" aria-live="polite"></p>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="signup-password">Password</label>
+                <div class="input-box" data-water-surface="input">
+                  <div class="input-bg" aria-hidden="true"><div class="ripple-layer"></div></div>
+                  <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <rect x="3.75" y="9" width="12.5" height="8" rx="2" stroke="currentColor" stroke-width="1.5" />
+                    <path d="M6.5 9V6.5C6.5 4.567 8.067 3 10 3C11.933 3 13.5 4.567 13.5 6.5V9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                    <circle cx="10" cy="13" r="1.1" fill="currentColor" />
+                  </svg>
+                  <input
+                    type="password"
+                    id="signup-password"
+                    name="signupPassword"
+                    placeholder="Minimum 8 characters"
+                    autocomplete="new-password"
+                    aria-describedby="signup-strength-label signup-password-error"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="toggle-password"
+                    data-target="signup-password"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                  >
+                    <svg class="eye-open" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M2.2 10C3.8 6.4 6.6 4.5 10 4.5C13.4 4.5 16.2 6.4 17.8 10C16.2 13.6 13.4 15.5 10 15.5C6.6 15.5 3.8 13.6 2.2 10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                      <circle cx="10" cy="10" r="2.4" stroke="currentColor" stroke-width="1.5" />
+                    </svg>
+                    <svg class="eye-closed" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M3 3L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                      <path d="M8.1 4.76C8.72 4.59 9.35 4.5 10 4.5C13.4 4.5 16.2 6.4 17.8 10C17.16 11.43 16.28 12.64 15.2 13.56M5.26 6.08C4.02 7.05 2.98 8.38 2.2 10C3.8 13.6 6.6 15.5 10 15.5C11.12 15.5 12.18 15.29 13.15 14.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="strength-meter" id="signup-strength-meter" data-strength="0">
+                  <div class="strength-track" aria-hidden="true"><div class="strength-fill"></div></div>
+                  <span class="strength-label" id="signup-strength-label" aria-live="polite">Enter password</span>
+                </div>
+                <p class="field-error" id="signup-password-error" role="alert" aria-live="polite"></p>
+              </div>
+
+              <div class="inline-feedback" id="signup-feedback" role="status" aria-live="polite" hidden></div>
+
+              <button type="submit" class="btn-primary" id="btn-signup-submit">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-label">Create Account</span>
+              </button>
+            </form>
+
+            <footer class="view-footer">
+              <span>Already have an account?</span>
+              <button type="button" class="link-amber btn-back-login">Sign In</button>
+            </footer>
+          </div>
+
+          <!-- =================================================
+               VIEW 3: Forgot Password — Send Reset Email
+               ================================================= -->
+          <div class="card-view" id="view-forgot-1" data-view="forgot-1" aria-hidden="true">
+            <header class="view-header">
+              <h2 class="view-title">Reset Password</h2>
+              <p class="view-subtitle">Enter your email address and we&rsquo;ll send you a password reset link</p>
+            </header>
+
+            <form id="forgot-step1-form" class="auth-form" novalidate>
+              <div class="field-group">
+                <label class="field-label" for="forgot-email">Email Address</label>
+                <div class="input-box" data-water-surface="input">
+                  <div class="input-bg" aria-hidden="true"><div class="ripple-layer"></div></div>
+                  <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <rect x="2.5" y="4.25" width="15" height="11.5" rx="2.2" stroke="currentColor" stroke-width="1.5" />
+                    <path d="M3.2 5.4L9.2 10.1C9.68 10.48 10.32 10.48 10.8 10.1L16.8 5.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <input
+                    type="email"
+                    id="forgot-email"
+                    name="forgotEmail"
+                    placeholder="you@example.com"
+                    autocomplete="email"
+                    aria-describedby="forgot-email-error"
+                    required
+                  />
+                </div>
+                <p class="field-error" id="forgot-email-error" role="alert" aria-live="polite"></p>
+              </div>
+
+              <div class="inline-feedback" id="forgot-feedback" role="status" aria-live="polite" hidden></div>
+
+              <button type="submit" class="btn-primary" id="btn-send-reset">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-label">Send Reset Link</span>
+              </button>
+            </form>
+
+            <footer class="view-footer">
+              <button type="button" class="link-back btn-back-login">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M10 3.5L5.5 8L10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Back to Sign In</span>
+              </button>
+            </footer>
+          </div>
+
+          <!-- =================================================
+               VIEW 4: Reset Email Sent Confirmation
+               ================================================= -->
+          <div class="card-view" id="view-forgot-sent" data-view="forgot-sent" aria-hidden="true">
+            <div class="status-panel">
+              <div class="status-emblem is-amber" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none">
+                  <rect x="3" y="6" width="22" height="16" rx="3" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M4 8L12.7 14.5C13.48 15.08 14.52 15.08 15.3 14.5L24 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+
+              <h2 class="view-title">Check Your Inbox</h2>
+              <p class="view-subtitle">
+                We sent a password reset link to
+                <strong class="highlight-email" id="reset-sent-email">you@example.com</strong>.
+                Open the link to choose a new password.
+              </p>
+
+              <button type="button" class="btn-primary" id="btn-sent-back">
+                <span class="btn-label">Back to Sign In</span>
+              </button>
+
+              <footer class="view-footer">
+                <span>Didn&rsquo;t receive it?</span>
+                <button type="button" class="link-amber" id="btn-resend-reset">
+                  Resend Link <span id="resend-timer"></span>
+                </button>
+              </footer>
+            </div>
+          </div>
+
+          <!-- =================================================
+               VIEW 5: Set New Password (via Supabase Recovery Link)
+               ================================================= -->
+          <div class="card-view" id="view-forgot-3" data-view="forgot-3" aria-hidden="true">
+            <header class="view-header">
+              <h2 class="view-title">Create New Password</h2>
+              <p class="view-subtitle">Choose a strong new password for your account</p>
+            </header>
+
+            <form id="forgot-step3-form" class="auth-form" novalidate>
+              <div class="field-group">
+                <label class="field-label" for="new-password">New Password</label>
+                <div class="input-box" data-water-surface="input">
+                  <div class="input-bg" aria-hidden="true"><div class="ripple-layer"></div></div>
+                  <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <rect x="3.75" y="9" width="12.5" height="8" rx="2" stroke="currentColor" stroke-width="1.5" />
+                    <path d="M6.5 9V6.5C6.5 4.567 8.067 3 10 3C11.933 3 13.5 4.567 13.5 6.5V9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                    <circle cx="10" cy="13" r="1.1" fill="currentColor" />
+                  </svg>
+                  <input
+                    type="password"
+                    id="new-password"
+                    name="newPassword"
+                    placeholder="Enter new password"
+                    autocomplete="new-password"
+                    aria-describedby="strength-label new-password-error"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="toggle-password"
+                    data-target="new-password"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                  >
+                    <svg class="eye-open" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M2.2 10C3.8 6.4 6.6 4.5 10 4.5C13.4 4.5 16.2 6.4 17.8 10C16.2 13.6 13.4 15.5 10 15.5C6.6 15.5 3.8 13.6 2.2 10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                      <circle cx="10" cy="10" r="2.4" stroke="currentColor" stroke-width="1.5" />
+                    </svg>
+                    <svg class="eye-closed" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M3 3L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                      <path d="M8.1 4.76C8.72 4.59 9.35 4.5 10 4.5C13.4 4.5 16.2 6.4 17.8 10C17.16 11.43 16.28 12.64 15.2 13.56M5.26 6.08C4.02 7.05 2.98 8.38 2.2 10C3.8 13.6 6.6 15.5 10 15.5C11.12 15.5 12.18 15.29 13.15 14.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="strength-meter" id="strength-meter" data-strength="0">
+                  <div class="strength-track" aria-hidden="true"><div class="strength-fill"></div></div>
+                  <span class="strength-label" id="strength-label" aria-live="polite">Enter password</span>
+                </div>
+                <p class="field-error" id="new-password-error" role="alert" aria-live="polite"></p>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="confirm-password">Confirm Password</label>
+                <div class="input-box" data-water-surface="input">
+                  <div class="input-bg" aria-hidden="true"><div class="ripple-layer"></div></div>
+                  <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M10 2.5L16 5V9.6C16 13.45 13.44 16.72 10 17.75C6.56 16.72 4 13.45 4 9.6V5L10 2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                    <path d="M7.4 10.1L9.2 11.9L12.8 8.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <input
+                    type="password"
+                    id="confirm-password"
+                    name="confirmPassword"
+                    placeholder="Re-enter new password"
+                    autocomplete="new-password"
+                    aria-describedby="confirm-password-error"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="toggle-password"
+                    data-target="confirm-password"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                  >
+                    <svg class="eye-open" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M2.2 10C3.8 6.4 6.6 4.5 10 4.5C13.4 4.5 16.2 6.4 17.8 10C16.2 13.6 13.4 15.5 10 15.5C6.6 15.5 3.8 13.6 2.2 10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                      <circle cx="10" cy="10" r="2.4" stroke="currentColor" stroke-width="1.5" />
+                    </svg>
+                    <svg class="eye-closed" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M3 3L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                      <path d="M8.1 4.76C8.72 4.59 9.35 4.5 10 4.5C13.4 4.5 16.2 6.4 17.8 10C17.16 11.43 16.28 12.64 15.2 13.56M5.26 6.08C4.02 7.05 2.98 8.38 2.2 10C3.8 13.6 6.6 15.5 10 15.5C11.12 15.5 12.18 15.29 13.15 14.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="field-error" id="confirm-password-error" role="alert" aria-live="polite"></p>
+              </div>
+
+              <div class="inline-feedback" id="reset3-feedback" role="status" aria-live="polite" hidden></div>
+
+              <button type="submit" class="btn-primary" id="btn-update-password" disabled>
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-label">Update Password</span>
+              </button>
+            </form>
+
+            <footer class="view-footer">
+              <button type="button" class="link-back btn-back-login">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M10 3.5L5.5 8L10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Back to Sign In</span>
+              </button>
+            </footer>
+          </div>
+
+          <!-- =================================================
+               VIEW 6: Password Updated Success
+               ================================================= -->
+          <div class="card-view" id="view-reset-success" data-view="reset-success" aria-hidden="true">
+            <div class="status-panel">
+              <div class="status-emblem is-sage" aria-hidden="true">
+                <span class="status-ring"></span>
+                <svg class="status-check" viewBox="0 0 36 36" fill="none">
+                  <path d="M9.5 18.5L15.4 24.4L26.8 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+
+              <h2 class="view-title">Password Updated</h2>
+              <p class="view-subtitle">Your password has been updated securely. You can now sign in with your new password.</p>
+
+              <button type="button" class="btn-primary" id="btn-success-signin">
+                <span class="btn-label">Return to Sign In</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- =================================================
+               VIEW 7: Logged-In Welcome / Dashboard View
+               ================================================= -->
+          <div class="card-view" id="view-dashboard" data-view="dashboard" aria-hidden="true">
+            <div class="status-panel dashboard-panel">
+              <div class="avatar-badge" id="user-avatar" aria-hidden="true">U</div>
+
+              <h2 class="view-title" id="dashboard-greeting">Welcome</h2>
+              <p class="view-subtitle" id="dashboard-email">user@example.com</p>
+
+              <div class="session-card">
+                <div class="session-row">
+                  <span class="session-key">Status</span>
+                  <span class="session-pill">Signed In</span>
+                </div>
+                <div class="session-row">
+                  <span class="session-key">Account</span>
+                  <span class="session-val" id="dashboard-provider">Email</span>
+                </div>
+                <div class="session-row">
+                  <span class="session-key">Verified</span>
+                  <span class="session-val" id="dashboard-verified">Confirmed</span>
+                </div>
+              </div>
+
+              <button type="button" class="btn-primary btn-signout" id="btn-sign-out">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-label">Sign Out</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toast-container" role="region" aria-live="polite" aria-label="Notifications"></div>
+
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Editable Supabase credentials & app name -->
+  <script src="config.js"></script>
+  <!-- Auth & UI logic -->
+  <script src="script.js"></script>
+</body>
+</html>
